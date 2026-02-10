@@ -135,8 +135,7 @@ router.get('/dashboard', isAuthenticated, async (req, res) => {
             monthData,
             catLabels,
             catData,
-            auditLogs: auditLogs,
-            layout: 'layouts/admin_layout'
+            auditLogs: auditLogs
         });
 
     } catch (err) {
@@ -161,34 +160,59 @@ router.get('/applications', isAuthenticated, authorizeForApplications, async (re
         console.log('=== ADMIN APPLICATIONS REQUEST ===');
         console.log('Admin:', adminUser.name, '| Role:', adminUser.role, '| Level:', adminUser.level);
 
-        // Build base query for counts
-        let countQuery = supabase.from('applications').select('*', { count: 'exact', head: true });
+        // Build base query for data fetch
         let dataQuery = supabase.from('applications').select('*');
 
-        // Apply hierarchical visibility scoping
+        // Apply hierarchical visibility scoping to data query
         if (adminUser.level === 'block') {
             if (adminUser.block) {
-                countQuery = countQuery.eq('block', adminUser.block);
                 dataQuery = dataQuery.eq('block', adminUser.block);
             }
         } else if (adminUser.level === 'district') {
             if (adminUser.district) {
-                countQuery = countQuery.eq('district', adminUser.district);
                 dataQuery = dataQuery.eq('district', adminUser.district);
             }
         } else if (adminUser.level === 'division') {
             if (adminUser.division) {
-                countQuery = countQuery.eq('parmandal', adminUser.division);
                 dataQuery = dataQuery.eq('parmandal', adminUser.division);
             }
         }
 
-        // Get all counts
+        // Get all counts - build separate queries since Supabase doesn't support clone()
+        let baseCountQuery = supabase.from('applications').select('*', { count: 'exact', head: true });
+        let pendingCountQuery = supabase.from('applications').select('*', { count: 'exact', head: true });
+        let approvedCountQuery = supabase.from('applications').select('*', { count: 'exact', head: true });
+        let rejectedCountQuery = supabase.from('applications').select('*', { count: 'exact', head: true });
+
+        // Apply hierarchical visibility scoping to count queries
+        if (adminUser.level === 'block') {
+            if (adminUser.block) {
+                baseCountQuery = baseCountQuery.eq('block', adminUser.block);
+                pendingCountQuery = pendingCountQuery.eq('block', adminUser.block);
+                approvedCountQuery = approvedCountQuery.eq('block', adminUser.block);
+                rejectedCountQuery = rejectedCountQuery.eq('block', adminUser.block);
+            }
+        } else if (adminUser.level === 'district') {
+            if (adminUser.district) {
+                baseCountQuery = baseCountQuery.eq('district', adminUser.district);
+                pendingCountQuery = pendingCountQuery.eq('district', adminUser.district);
+                approvedCountQuery = approvedCountQuery.eq('district', adminUser.district);
+                rejectedCountQuery = rejectedCountQuery.eq('district', adminUser.district);
+            }
+        } else if (adminUser.level === 'division') {
+            if (adminUser.division) {
+                baseCountQuery = baseCountQuery.eq('parmandal', adminUser.division);
+                pendingCountQuery = pendingCountQuery.eq('parmandal', adminUser.division);
+                approvedCountQuery = approvedCountQuery.eq('parmandal', adminUser.division);
+                rejectedCountQuery = rejectedCountQuery.eq('parmandal', adminUser.division);
+            }
+        }
+
         const [allCountRes, pendingCountRes, approvedCountRes, rejectedCountRes] = await Promise.all([
-            countQuery,
-            countQuery.clone().eq('status', 'pending'),
-            countQuery.clone().eq('status', 'approved'),
-            countQuery.clone().eq('status', 'rejected')
+            baseCountQuery,
+            pendingCountQuery.eq('status', 'pending'),
+            approvedCountQuery.eq('status', 'approved'),
+            rejectedCountQuery.eq('status', 'rejected')
         ]);
 
         // Get pending applications for display
@@ -246,28 +270,48 @@ router.get('/applications/all', isAuthenticated, authorizeForApplications, async
         console.log('=== ADMIN ALL APPLICATIONS ===');
         console.log('Status filter:', status);
 
-        // Build base query for counts
-        let countQuery = supabase.from('applications').select('*', { count: 'exact', head: true });
+        // Build base query for data fetch
         let dataQuery = supabase.from('applications').select('*');
 
-        // Apply hierarchical visibility scoping
+        // Apply hierarchical visibility scoping to data query
         if (adminUser.level === 'block' && adminUser.block) {
-            countQuery = countQuery.eq('block', adminUser.block);
             dataQuery = dataQuery.eq('block', adminUser.block);
         } else if (adminUser.level === 'district' && adminUser.district) {
-            countQuery = countQuery.eq('district', adminUser.district);
             dataQuery = dataQuery.eq('district', adminUser.district);
         } else if (adminUser.level === 'division' && adminUser.division) {
-            countQuery = countQuery.eq('parmandal', adminUser.division);
             dataQuery = dataQuery.eq('parmandal', adminUser.division);
+        }
+
+        // Get all counts - build separate queries since Supabase doesn't support clone()
+        let baseCountQuery = supabase.from('applications').select('*', { count: 'exact', head: true });
+        let pendingCountQuery = supabase.from('applications').select('*', { count: 'exact', head: true });
+        let approvedCountQuery = supabase.from('applications').select('*', { count: 'exact', head: true });
+        let rejectedCountQuery = supabase.from('applications').select('*', { count: 'exact', head: true });
+
+        // Apply hierarchical visibility scoping to count queries
+        if (adminUser.level === 'block' && adminUser.block) {
+            baseCountQuery = baseCountQuery.eq('block', adminUser.block);
+            pendingCountQuery = pendingCountQuery.eq('block', adminUser.block);
+            approvedCountQuery = approvedCountQuery.eq('block', adminUser.block);
+            rejectedCountQuery = rejectedCountQuery.eq('block', adminUser.block);
+        } else if (adminUser.level === 'district' && adminUser.district) {
+            baseCountQuery = baseCountQuery.eq('district', adminUser.district);
+            pendingCountQuery = pendingCountQuery.eq('district', adminUser.district);
+            approvedCountQuery = approvedCountQuery.eq('district', adminUser.district);
+            rejectedCountQuery = rejectedCountQuery.eq('district', adminUser.district);
+        } else if (adminUser.level === 'division' && adminUser.division) {
+            baseCountQuery = baseCountQuery.eq('parmandal', adminUser.division);
+            pendingCountQuery = pendingCountQuery.eq('parmandal', adminUser.division);
+            approvedCountQuery = approvedCountQuery.eq('parmandal', adminUser.division);
+            rejectedCountQuery = rejectedCountQuery.eq('parmandal', adminUser.division);
         }
 
         // Get all counts
         const [allCountRes, pendingCountRes, approvedCountRes, rejectedCountRes] = await Promise.all([
-            countQuery,
-            countQuery.clone().eq('status', 'pending'),
-            countQuery.clone().eq('status', 'approved'),
-            countQuery.clone().eq('status', 'rejected')
+            baseCountQuery,
+            pendingCountQuery.eq('status', 'pending'),
+            approvedCountQuery.eq('status', 'approved'),
+            rejectedCountQuery.eq('status', 'rejected')
         ]);
 
         // Apply status filter for data

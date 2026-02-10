@@ -1,33 +1,102 @@
-<aside class="admin-sidebar bg-royal text-white">
-  <div class="sidebar-brand p-3 d-flex align-items-center">
-    <img src="/images/logo.jpeg" alt="RMAS" class="me-2 rounded-circle" width="40" height="40">
-    <div>
-      <div class="fw-bold">RMAS Admin</div>
-      <small class="text-muted">Control Panel</small>
+<aside class="admin-sidebar" style="width: 280px; background: linear-gradient(180deg, #1a5490 0%, #0d3a6e 100%); color: white; padding: 20px; overflow-y: auto; height: 100vh;">
+  
+  <!-- User Profile Section -->
+  <div style="text-align: center; margin-bottom: 25px; padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+    <div style="width: 70px; height: 70px; margin: 0 auto 12px; background: linear-gradient(135deg, #c9a227 0%, #ffc107 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #0d3a6e; font-size: 28px; font-weight: 700; border: 3px solid rgba(255,255,255,0.1);">
+      <%= (user && user.name) ? user.name.charAt(0).toUpperCase() : 'A' %>
+    </div>
+    <h6 style="margin: 0 0 4px 0; font-weight: 600; font-size: 14px;"><%= user && user.name ? user.name : 'Admin' %></h6>
+    <small style="color: rgba(255,255,255,0.7); font-size: 12px; text-transform: capitalize;">
+      <%= user && user.level ? user.level + ' Level' : 'Administrator' %>
+    </small>
+  </div>
+
+  <!-- Search Box -->
+  <div style="margin-bottom: 25px;">
+    <div style="position: relative;">
+      <input type="text" placeholder="Search..." style="width: 100%; padding: 10px 15px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white; font-size: 13px;" onblur="this.style.background='rgba(255,255,255,0.1)';" onfocus="this.style.background='rgba(255,255,255,0.15)';"/>
+      <i class="bi bi-search" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.5); font-size: 14px;"></i>
     </div>
   </div>
-  <nav class="nav flex-column p-2">
-    <a href="/admin/dashboard" class="nav-link text-white nav-item" data-route="dashboard"><i class="bi bi-house-door me-2"></i> Dashboard</a>
-    <% if (typeof user !== 'undefined' && user.canAccessApplications) { %>
-      <a href="/admin/applications" class="nav-link text-white nav-item" data-route="applications"><i class="bi bi-people-fill me-2"></i> Membership Applications</a>
-    <% } %>
 
-    <% if (typeof user !== 'undefined' && (user.role === 'superadmin' || user.level === 'state')) { %>
-      <a href="/admin/users" class="nav-link text-white nav-item" data-route="users"><i class="bi bi-person-lines-fill me-2"></i> User Management</a>
-    <% } %>
+  <!-- Main Menu Section -->
+  <div style="margin-bottom: 30px;">
+    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); margin-bottom: 12px; font-weight: 600;">Main Menu</div>
+    
+    <nav style="display: flex; flex-direction: column; gap: 8px;">
+      <!-- Dashboard -->
+      <a href="/admin/dashboard" class="admin-nav-link" style="display: flex; align-items: center; padding: 12px 15px; border-radius: 8px; color: white; text-decoration: none; transition: all 0.3s ease; background: <% if (typeof currentPage !== 'undefined' && currentPage === 'dashboard') { %>rgba(201, 162, 39, 0.3); color: #c9a227;<% } else { %>transparent;<% } %>">
+        <i class="bi bi-graph-up-arrow" style="margin-right: 12px; font-size: 18px; width: 20px; text-align: center;"></i>
+        <span style="flex: 1; font-weight: 500;">Dashboard</span>
+      </a>
 
-    <a href="/admin/reports" class="nav-link text-white nav-item" data-route="reports"><i class="bi bi-bar-chart-fill me-2"></i> Reports & Analytics</a>
+      <!-- Membership Applications -->
+      <% if (typeof user !== 'undefined' && user.canAccessApplications) { %>
+        <a href="/admin/applications" class="admin-nav-link" style="display: flex; align-items: center; padding: 12px 15px; border-radius: 8px; color: rgba(255,255,255,0.8); text-decoration: none; transition: all 0.3s ease; position: relative;">
+          <i class="bi bi-people-fill" style="margin-right: 12px; font-size: 18px; width: 20px; text-align: center;"></i>
+          <span style="flex: 1; font-weight: 500;">Membership Applications</span>
+          <span style="background: #ff4444; color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;">3</span>
+        </a>
+      <% } %>
 
-    <% if (typeof user !== 'undefined' && user.role === 'media_prabhari') { %>
-      <a href="/admin/media" class="nav-link text-white nav-item" data-route="media"><i class="bi bi-camera-reels me-2"></i> Media Management</a>
-    <% } %>
+      <!-- User Management -->
+      <% if (typeof user !== 'undefined' && (user.role === 'superadmin' || user.level === 'state')) { %>
+        <a href="/admin/users" class="admin-nav-link" style="display: flex; align-items: center; padding: 12px 15px; border-radius: 8px; color: rgba(255,255,255,0.8); text-decoration: none; transition: all 0.3s ease;">
+          <i class="bi bi-people" style="margin-right: 12px; font-size: 18px; width: 20px; text-align: center;"></i>
+          <span style="flex: 1; font-weight: 500;">User Management</span>
+        </a>
+      <% } %>
 
-    <a href="/admin/audit-logs" class="nav-link text-white nav-item" data-route="audit"><i class="bi bi-journal-text me-2"></i> Audit Logs</a>
-  </nav>
-  <div class="sidebar-footer p-3 mt-auto">
-    <div class="form-check form-switch text-white">
-      <input class="form-check-input" type="checkbox" id="darkModeToggle">
-      <label class="form-check-label" for="darkModeToggle">Dark Mode</label>
+      <!-- Reports & Analytics -->
+      <a href="/admin/reports" class="admin-nav-link" style="display: flex; align-items: center; padding: 12px 15px; border-radius: 8px; color: rgba(255,255,255,0.8); text-decoration: none; transition: all 0.3s ease;">
+        <i class="bi bi-bar-chart-fill" style="margin-right: 12px; font-size: 18px; width: 20px; text-align: center;"></i>
+        <span style="flex: 1; font-weight: 500;">Reports & Analytics</span>
+      </a>
+
+      <!-- Media Management -->
+      <% if (typeof user !== 'undefined' && user.role === 'media_prabhari') { %>
+        <a href="/admin/media" class="admin-nav-link" style="display: flex; align-items: center; padding: 12px 15px; border-radius: 8px; color: rgba(255,255,255,0.8); text-decoration: none; transition: all 0.3s ease;">
+          <i class="bi bi-camera-reels" style="margin-right: 12px; font-size: 18px; width: 20px; text-align: center;"></i>
+          <span style="flex: 1; font-weight: 500;">Media Management</span>
+        </a>
+      <% } %>
+
+      <!-- Audit Logs -->
+      <a href="/admin/audit-logs" class="admin-nav-link" style="display: flex; align-items: center; padding: 12px 15px; border-radius: 8px; color: rgba(255,255,255,0.8); text-decoration: none; transition: all 0.3s ease;">
+        <i class="bi bi-journal-text" style="margin-right: 12px; font-size: 18px; width: 20px; text-align: center;"></i>
+        <span style="flex: 1; font-weight: 500;">Audit Logs</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Settings Section -->
+  <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); margin-bottom: 12px; font-weight: 600;">Settings</div>
+    
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <!-- Dark Mode Toggle -->
+      <div style="display: flex; align-items: center; padding: 12px 15px; border-radius: 8px; cursor: pointer; transition: all 0.3s ease; color: rgba(255,255,255,0.8);">
+        <i class="bi bi-moon-fill" style="margin-right: 12px; font-size: 18px; width: 20px; text-align: center;"></i>
+        <span style="flex: 1; font-weight: 500;">Dark Mode</span>
+        <div style="display: flex; align-items: center; width: 40px; height: 22px; background: rgba(255,255,255,0.2); border-radius: 11px; margin-left: 8px; position: relative;">
+          <div style="width: 18px; height: 18px; background: white; border-radius: 50%; margin-left: 2px; transition: all 0.3s ease;"></div>
+        </div>
+      </div>
+
+      <!-- Logout -->
+      <a href="/logout" style="display: flex; align-items: center; padding: 12px 15px; border-radius: 8px; color: rgba(255,255,255,0.8); text-decoration: none; transition: all 0.3s ease;">
+        <i class="bi bi-box-arrow-left" style="margin-right: 12px; font-size: 18px; width: 20px; text-align: center;"></i>
+        <span style="flex: 1; font-weight: 500;">Logout</span>
+      </a>
     </div>
   </div>
+
+  <style>
+    .admin-nav-link:hover {
+      background: rgba(201, 162, 39, 0.2) !important;
+      color: #c9a227 !important;
+      transform: translateX(5px);
+    }
+  </style>
+
 </aside>

@@ -9,13 +9,15 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 </head>
 <body class="admin-layout">
-    <%- include('../partials/admin_topbar') %>
-    <div class="admin-shell d-flex">
-        <%- include('../partials/admin_sidebar') %>
+    <div style="margin-top: 20px;">
+        <%- include('../partials/admin_topbar') %>
+        <div class="admin-shell d-flex">
+            <%- include('../partials/admin_sidebar') %>
 
-        <main class="admin-main flex-fill p-3">
-            <%- body %>
-        </main>
+            <main class="admin-main flex-fill p-3" style="padding-top: 20px;">
+                <%- body %>
+            </main>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>

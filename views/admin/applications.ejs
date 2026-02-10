@@ -169,23 +169,30 @@
                                             </td>
                                             <td>
                                                 <% if (app.status === 'pending') { %>
+                                                    <a href="/admin/applications/<%= app.id %>" 
+                                                       class="btn btn-info btn-sm me-1"
+                                                       title="View full application details">
+                                                        <i class="bi bi-eye"></i> View
+                                                    </a>
                                                     <button type="button" 
                                                             class="btn btn-success btn-sm me-1"
                                                             data-bs-toggle="modal" 
-                                                            data-bs-target="#approveModal<%= app.id %>">
+                                                            data-bs-target="#approveModal<%= app.id %>"
+                                                            title="Accept this application">
                                                         <i class="bi bi-check-lg"></i> Accept
                                                     </button>
                                                     <button type="button" 
                                                             class="btn btn-danger btn-sm"
                                                             data-bs-toggle="modal" 
-                                                            data-bs-target="#rejectModal<%= app.id %>">
+                                                            data-bs-target="#rejectModal<%= app.id %>"
+                                                            title="Reject this application">
                                                         <i class="bi bi-x-lg"></i> Reject
                                                     </button>
                                                 <% } else { %>
-                                                    <button class="btn btn-outline-secondary btn-sm" 
-                                                            onclick="viewApplication('<%= app.id %>')">
+                                                    <a href="/admin/applications/<%= app.id %>" 
+                                                       class="btn btn-outline-secondary btn-sm">
                                                         <i class="bi bi-eye"></i> View
-                                                    </button>
+                                                    </a>
                                                 <% } %>
                                             </td>
                                         </tr>
