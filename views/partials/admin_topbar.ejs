@@ -1,0 +1,28 @@
+<header class="admin-topbar d-flex align-items-center justify-content-between px-3 py-2 shadow-sm">
+  <div class="d-flex align-items-center gap-3">
+    <button id="sidebarToggle" class="btn btn-link text-dark d-md-none"><i class="bi bi-list fs-4"></i></button>
+    <form class="d-flex" role="search" onsubmit="return false;">
+      <input id="adminSearch" class="form-control form-control-sm" placeholder="Search..." aria-label="Search">
+    </form>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    <div id="notificationBell" class="position-relative">
+      <i class="bi bi-bell fs-4"></i>
+      <span class="badge bg-danger position-absolute top-0 start-100 translate-middle">3</span>
+    </div>
+    <div id="liveClock" class="text-muted small"></div>
+    <div class="dropdown">
+      <a class="d-flex align-items-center text-dark text-decoration-none dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+        <img src="/images/avatar.png" alt="avatar" width="36" height="36" class="rounded-circle me-2">
+        <div class="d-none d-sm-block text-start">
+          <div class="fw-bold"><%= user.name %></div>
+          <small class="text-muted"><span class="badge bg-gold text-dark small"><%= user.level %></span></small>
+        </div>
+      </a>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="/profile">Profile</a></li>
+        <li><a class="dropdown-item" href="/logout">Logout</a></li>
+      </ul>
+    </div>
+  </div>
+</header>

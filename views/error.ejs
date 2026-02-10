@@ -1,0 +1,35 @@
+<div class="error-container">
+    <div class="error-box">
+        <h1>त्रुटि <%= error ? error.status : '500' %></h1>
+        <p><%= message || 'कुछ गलत हो गया' %></p>
+        <a href="/" class="btn btn-primary">होम पर जाएं</a>
+    </div>
+</div>
+
+<style>
+.error-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.error-box {
+    background: white;
+    padding: 40px;
+    border-radius: 8px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.error-box h1 {
+    color: #667eea;
+    margin-bottom: 10px;
+}
+
+.error-box p {
+    color: #666;
+    margin-bottom: 30px;
+}
+</style>

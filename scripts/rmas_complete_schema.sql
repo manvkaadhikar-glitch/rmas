@@ -1,0 +1,230 @@
+-- ============================================================================
+-- RMAS DATABASE SCHEMA - COMPLETE MIGRATION
+-- This script creates/updates all tables with columns referenced in the codebase
+-- Run this in Supabase SQL Editor
+-- ============================================================================
+
+-- Enable UUID extension
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- ============================================================================
+-- USERS TABLE - Stores approved members with roles
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS users (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    
+    -- Team (5 teams as per requirement)
+    team VARCHAR(50) NOT NULL CHECK (team IN ('core', 'mahila', 'yuva', 'alpsankhyak', 'scst')),
+    
+    -- Hierarchical Level
+    level VARCHAR(50) NOT NULL CHECK (level IN ('state', 'division', 'district', 'block', 'panchayat', 'ward')),
+    
+    -- 16 Roles as per RMAS hierarchy
+    role VARCHAR(100) NOT NULL,
+    role_code VARCHAR(100) NOT NULL,
+    
+    -- Area information for hierarchical visibility
+    state VARCHAR(100),
+    division VARCHAR(100),
+    district VARCHAR(100),
+    block VARCHAR(100),
+    panchayat VARCHAR(100),
+    ward VARCHAR(100),
+    
+    -- Personal details from application
+    mobile VARCHAR(20),
+    aadhaar VARCHAR(20),
+    photo_url TEXT,
+    
+    -- Metadata
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    approved_by UUID REFERENCES users(id),
+    approved_at TIMESTAMPTZ,
+    is_active BOOLEAN DEFAULT true
+);
+
+-- ============================================================================
+-- APPLICATIONS TABLE - Stores membership applications
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS applications (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    
+    -- Personal Information
+    full_name VARCHAR(255) NOT NULL,
+    father_husband_name VARCHAR(255),
+    dob DATE,
+    gender VARCHAR(20),
+    blood_group VARCHAR(10),
+    education VARCHAR(100),
+    occupation VARCHAR(100),
+    
+    -- Contact Information
+    mobile VARCHAR(20) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    
+    -- Identity Documents
+    aadhaar VARCHAR(20),
+    photo_url TEXT,
+    docs_url TEXT,
+    
+    -- Address Information
+    address_details TEXT,
+    pincode VARCHAR(10),
+    state VARCHAR(100) DEFAULT 'Bihar',
+    parmandal VARCHAR(100),      -- Division
+    district VARCHAR(100),
+    block VARCHAR(100),
+    panchayat VARCHAR(100),
+    ward VARCHAR(100),
+    
+    -- Application Status
+    status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'under_review')),
+    
+    -- Approval Details (filled when approved)
+    approved_team VARCHAR(50),
+    approved_level VARCHAR(50),
+    approved_role VARCHAR(100),
+    approved_role_code VARCHAR(100),
+    approved_state VARCHAR(100),
+    approved_division VARCHAR(100),
+    approved_district VARCHAR(100),
+    approved_block VARCHAR(100),
+    approved_by UUID REFERENCES users(id),
+    approved_at TIMESTAMPTZ,
+    rejection_reason TEXT,
+    
+    -- Metadata
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    
+    -- Indexes for efficient querying
+    CONSTRAINT unique_aadhaar UNIQUE (aadhaar)
+);
+
+-- ============================================================================
+-- AUDIT LOG TABLE - Track all approval actions
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES users(id),
+    action VARCHAR(100) NOT NULL,
+    target_id UUID,  -- Could be application_id or user_id
+    target_type VARCHAR(50),
+    details JSONB,
+    ip_address INET,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ============================================================================
+-- MEDIA TABLE - For media management (optional)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS media (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    title VARCHAR(255),
+    description TEXT,
+    media_type VARCHAR(50),
+    url TEXT,
+    uploaded_by UUID REFERENCES users(id),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ============================================================================
+-- INDEXES for efficient queries
+-- ============================================================================
+CREATE INDEX IF NOT EXISTS idx_applications_status ON applications(status);
+CREATE INDEX IF NOT EXISTS idx_applications_district ON applications(district);
+CREATE INDEX IF NOT EXISTS idx_applications_block ON applications(block);
+CREATE INDEX IF NOT EXISTS idx_applications_created_at ON applications(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_users_team ON users(team);
+CREATE INDEX IF NOT EXISTS idx_users_level ON users(level);
+CREATE INDEX IF NOT EXISTS idx_users_district ON users(district);
+CREATE INDEX IF NOT EXISTS idx_users_block ON users(block);
+
+-- ============================================================================
+-- FUNCTION TO UPDATE TIMESTAMP
+-- ============================================================================
+CREATE OR REPLACE FUNCTION update_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Triggers for updated_at
+DROP TRIGGER IF EXISTS update_users_updated_at ON users;
+CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+DROP TRIGGER IF EXISTS update_applications_updated_at ON applications;
+CREATE TRIGGER update_applications_updated_at BEFORE UPDATE ON applications
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+-- ============================================================================
+-- ROW LEVEL SECURITY POLICIES (RLS)
+-- ============================================================================
+ALTER TABLE applications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+
+-- Policies for applications view based on hierarchical level
+-- Admins can only see applications in their jurisdiction
+
+-- State level admin sees all applications
+CREATE POLICY "State admins see all applications" ON applications
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM users
+            WHERE users.id = current_setting('app.current_user_id', true)::UUID
+            AND users.level = 'state'
+        )
+        OR 
+        -- Or applications are in their area
+        (applications.state IN (
+            SELECT state FROM users WHERE users.id = current_setting('app.current_user_id', true)::UUID
+        ))
+    );
+
+-- Division level admin sees applications in their division
+CREATE POLICY "Division admins see division applications" ON applications
+    FOR SELECT USING (
+        applications.parmandal IN (
+            SELECT division FROM users WHERE users.id = current_setting('app.current_user_id', true)::UUID
+        )
+        OR EXISTS (
+            SELECT 1 FROM users
+            WHERE users.id = current_setting('app.current_user_id', true)::UUID
+            AND users.level IN ('state', 'super')
+        )
+    );
+
+-- District level admin sees applications in their district
+CREATE POLICY "District admins see district applications" ON applications
+    FOR SELECT USING (
+        applications.district IN (
+            SELECT district FROM users WHERE users.id = current_setting('app.current_user_id', true)::UUID
+        )
+        OR EXISTS (
+            SELECT 1 FROM users
+            WHERE users.id = current_setting('app.current_user_id', true)::UUID
+            AND users.level IN ('state', 'division', 'super')
+        )
+    );
+
+-- Block level admin sees applications in their block
+CREATE POLICY "Block admins see block applications" ON applications
+    FOR SELECT USING (
+        applications.block IN (
+            SELECT block FROM users WHERE users.id = current_setting('app.current_user_id', true)::UUID
+        )
+        OR EXISTS (
+            SELECT 1 FROM users
+            WHERE users.id = current_setting('app.current_user_id', true)::UUID
+            AND users.level IN ('state', 'division', 'district', 'super')
+        )
+    );
+
+PRINT '✓ RMAS Database Schema created/updated successfully!';

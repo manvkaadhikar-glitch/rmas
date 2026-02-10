@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .form-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        .step-indicator::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 40px;
+            right: 40px;
+            height: 2px;
+            background: #e9ecef;
+            z-index: 0;
+        }
+        .step {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            flex: 1;
+        }
+        .step-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e9ecef;
+            color: #6c757d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 8px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .step.active .step-circle {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .step.completed .step-circle {
+            background: #198754;
+            color: white;
+        }
+        .step-label {
+            font-size: 12px;
+            color: #6c757d;
+        }
+        .step.active .step-label {
+            color: #667eea;
+            font-weight: 600;
+        }
+        .form-step {
+            display: none;
+        }
+        .form-step.active {
+            display: block;
+        }
+        .form-label.required::after {
+            content: ' *';
+            color: red;
+        }
+        .btn-submit {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            border: none;
+            padding: 12px 30px;
+            font-weight: 600;
+            color: white;
+        }
+        .btn-submit:hover {
+            background: linear-gradient(135deg, #c82333 0%, #bd2130 100%);
+            color: white;
+        }
+        .btn-next, .btn-prev {
+            padding: 10px 25px;
+            font-weight: 600;
+        }
+        .file-upload-wrapper {
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .file-upload-wrapper:hover {
+            border-color: #667eea;
+            background: #f8f9fa;
+        }
+        .file-upload-wrapper input[type="file"] {
+            display: none;
+        }
+        .preview-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .preview-image {
+            max-width: 150px;
+            max-height: 150px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        .error-message {
+            color: #dc3545;
+            font-size: 12px;
+            margin-top: 4px;
+            display: none;
+        }
+        .form-control.error, .form-select.error {
+            border-color: #dc3545;
+        }
+        .section-title {
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .success-container {
+            text-align: center;
+            padding: 40px;
+        }
+        .success-icon {
+            font-size: 80px;
+            color: #198754;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12">
+                <div class="form-container">
+                    <% if (typeof success !== 'undefined' && success) { %>
+                        <div class="success-container">
+                            <i class="bi bi-check-circle-fill success-icon"></i>
+                            <h2 class="mt-4 text-success">आवेदन सफलतापूर्वक जमा हो गया!</h2>
+                            <p class="lead mt-3">Your application has been submitted successfully.</p>
+                            <div class="alert alert-info mt-4">
+                                <strong>Application ID:</strong> <%= typeof applicationId !== 'undefined' ? applicationId : 'N/A' %>
+                            </div>
+                            <p class="text-muted mt-4">
+                                आपका आवेदन जांच के लिए भेज दिया गया है।<br>
+                                Your application has been sent for review.
+                            </p>
+                            <a href="/" class="btn btn-primary mt-4">Back to Home</a>
+                        </div>
+                    <% } else { %>
+                        <h2 class="text-center mb-4">RMAS - आवेदन फॉर्म</h2>
+
+                        <% if (typeof error !== 'undefined' && error) { %>
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <%= error %>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        <% } %>
+
+                        <div class="step-indicator">
+                            <div class="step active" data-step="1">
+                                <div class="step-circle">1</div>
+                                <div class="step-label">व्यक्तिगत विवरण</div>
+                            </div>
+                            <div class="step" data-step="2">
+                                <div class="step-circle">2</div>
+                                <div class="step-label">संपर्क जानकारी</div>
+                            </div>
+                            <div class="step" data-step="3">
+                                <div class="step-circle">3</div>
+                                <div class="step-label">स्थानीय विवरण</div>
+                            </div>
+                            <div class="step" data-step="4">
+                                <div class="step-circle">4</div>
+                                <div class="step-label">दस्तावेज़ अपलोड</div>
+                            </div>
+                        </div>
+
+                        <form id="joinForm" action="/apply" method="POST" enctype="multipart/form-data">
+                            <div class="form-step active" data-step="1">
+                                <h4 class="section-title">1. व्यक्तिगत विवरण</h4>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label required">Full Name</label>
+                                        <input type="text" class="form-control" name="fullName" id="fullName" required>
+                                        <div class="error-message">Please enter your full name</div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label required">Father's Name</label>
+                                        <input type="text" class="form-control" name="fatherName" id="fatherName" required>
+                                        <div class="error-message">Please enter father's name</div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label required">Date of Birth</label>
+                                        <input type="date" class="form-control" name="dob" id="dob" required>
+                                        <div class="error-message">Please select your date of birth</div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label required">Gender</label>
+                                        <select class="form-select" name="gender" id="gender" required>
+                                            <option value="">Select Gender</option>
+                                            <option value="male">Male</option>
+                                            <option value="female">Female</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                        <div class="error-message">Please select your gender</div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label required">Blood Group</label>
+                                        <select class="form-select" name="bloodGroup" id="bloodGroup" required>
+                                            <option value="">Select Blood Group</option>
+                                            <option value="A+">A+</option>
+                                            <option value="A-">A-</option>
+                                            <option value="B+">B+</option>
+                                            <option value="B-">B-</option>
+                                            <option value="AB+">AB+</option>
+                                            <option value="AB-">AB-</option>
+                                            <option value="O+">O+</option>
+                                            <option value="O-">O-</option>
+                                        </select>
+                                        <div class="error-message">Please select blood group</div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label required">Education</label>
+                                        <select class="form-select" name="education" id="education" required>
+                                            <option value="">Select Education</option>
+                                            <option value="none">None</option>
+                                            <option value="primary">Primary</option>
+                                            <option value="secondary">Secondary</option>
+                                            <option value="higher-secondary">Higher Secondary</option>
+                                            <option value="diploma">Diploma</option>
+                                            <option value="bachelor">Bachelor</option>
+                                            <option value="master">Master</option>
+                                            <option value="phd">PhD</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                        <div class="error-message">Please select education</div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label required">Occupation</label>
+                                        <select class="form-select" name="occupation" id="occupation" required>
+                                            <option value="">Select Occupation</option>
+                                            <option value="student">Student</option>
+                                            <option value="unemployed">Unemployed</option>
+                                            <option value="farmer">Farmer / Agriculture</option>
+                                            <option value="labor">Labour / Daily Wage Worker</option>
+                                            <option value="private-job">Private Job</option>
+                                            <option value="government-job">Government Job</option>
+                                            <option value="self-employed">Self Employed</option>
+                                            <option value="business">Business / Trader</option>
+                                            <option value="teacher">Teacher / Professor</option>
+                                            <option value="doctor">Doctor / Medical Professional</option>
+                                            <option value="engineer">Engineer / IT Professional</option>
+                                            <option value="lawyer">Lawyer</option>
+                                            <option value="journalist">Journalist / Media</option>
+                                            <option value="social-worker">Social Worker / NGO</option>
+                                            <option value="artist">Artist / Writer</option>
+                                            <option value="driver">Driver</option>
+                                            <option value="housewife">Housewife / Homemaker</option>
+                                            <option value="retired">Retired</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                        <div class="error-message">Please select occupation</div>
+                                    </div>
+                                </div>
+                                <div class="text-end mt-4">
+                                    <button type="button" class="btn btn-primary btn-next">Next</button>
+                                </div>
+                            </div>
+
+                            <div class="form-step" data-step="2">
+                                <h4 class="section-title">2. संपर्क जानकारी</h4>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label required">Mobile Number</label>
+                                        <input type="tel" class="form-control" name="mobile" id="mobile" pattern="[0-9]{10}" required>
+                                        <div class="error-message">Please enter a valid 10-digit mobile number</div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label required">Email</label>
+                                        <input type="email" class="form-control" name="email" id="email" required>
+                                        <div class="error-message">Please enter a valid email address</div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label required">Aadhaar Number</label>
+                                        <input type="text" class="form-control" name="aadhaar" id="aadhaar" pattern="[0-9]{12}" required>
+                                        <div class="error-message">Please enter a valid 12-digit Aadhaar number</div>
+                                    </div>
+                                </div>
+                                <div class="text-end mt-4">
+                                    <button type="button" class="btn btn-secondary btn-prev me-2">Previous</button>
+                                    <button type="button" class="btn btn-primary btn-next">Next</button>
+                                </div>
+                            </div>
+
+                            <div class="form-step" data-step="3">
+                                <h4 class="section-title">3. स्थानीय विवरण</h4>
+                                <div class="row">
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label required">State</label>
+                                        <select class="form-select" name="state" id="state" required>
+                                            <option value="">Select State</option>
+                                        </select>
+                                        <div class="error-message">Please select state</div>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label required">Division</label>
+                                        <select class="form-select" name="division" id="division" required disabled>
+                                            <option value="">Select Division</option>
+                                        </select>
+                                        <div class="error-message">Please select division</div>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label required">District</label>
+                                        <select class="form-select" name="district" id="district" required disabled>
+                                            <option value="">Select District</option>
+                                        </select>
+                                        <div class="error-message">Please select district</div>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label required">Block</label>
+                                        <select class="form-select" name="block" id="block" required disabled>
+                                            <option value="">Select Block</option>
+                                        </select>
+                                        <div class="error-message">Please select block</div>
+                                    </div>
+                                    <div class="col-md-8 mb-3">
+                                        <label class="form-label required">Full Address</label>
+                                        <textarea class="form-control" name="address" id="address" rows="2" required></textarea>
+                                        <div class="error-message">Please enter full address</div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label required">Pincode</label>
+                                        <input type="text" class="form-control" name="pincode" id="pincode" pattern="[0-9]{6}" required>
+                                        <div class="error-message">Please enter a valid 6-digit pincode</div>
+                                    </div>
+                                </div>
+                                <div class="text-end mt-4">
+                                    <button type="button" class="btn btn-secondary btn-prev me-2">Previous</button>
+                                    <button type="button" class="btn btn-primary btn-next">Next</button>
+                                </div>
+                            </div>
+
+                            <div class="form-step" data-step="4">
+                                <h4 class="section-title">4. दस्तावेज़ अपलोड</h4>
+                                <div class="row">
+                                    <div class="col-md-6 mb-4">
+                                        <label class="form-label required">Passport Size Photo</label>
+                                        <div class="file-upload-wrapper" onclick="document.getElementById('photo').click()">
+                                            <input type="file" name="photo" id="photo" accept="image/*" onchange="previewFile(this, 'photoPreview')" data-max-size="102400">
+                                            <div id="photoPreview">
+                                                <i class="bi bi-cloud-upload fs-1 text-muted"></i>
+                                                <p class="mt-2 text-muted">Click to upload photo<br><small>(Max 100KB, JPG/PNG)</small></p>
+                                            </div>
+                                        </div>
+                                        <div class="error-message">Please upload passport size photo</div>
+                                    </div>
+                                    <div class="col-md-6 mb-4">
+                                        <label class="form-label required">Aadhaar + Character Certificate</label>
+                                        <div class="file-upload-wrapper" onclick="document.getElementById('documents').click()">
+                                            <input type="file" name="documents" id="documents" accept="application/pdf" onchange="previewFile(this, 'docPreview')" data-max-size="102400">
+                                            <div id="docPreview">
+                                                <i class="bi bi-file-pdf fs-1 text-muted"></i>
+                                                <p class="mt-2 text-muted">Click to upload PDF<br><small>(Max 100KB)</small></p>
+                                            </div>
+                                        </div>
+                                        <div class="error-message">Please upload required documents</div>
+                                    </div>
+                                </div>
+
+                                <h5 class="mt-4 mb-3">Preview</h5>
+                                <div class="preview-section">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>Full Name:</strong> <span id="previewFullName">-</span></p>
+                                            <p><strong>Father's Name:</strong> <span id="previewFatherName">-</span></p>
+                                            <p><strong>DOB:</strong> <span id="previewDob">-</span></p>
+                                            <p><strong>Gender:</strong> <span id="previewGender">-</span></p>
+                                            <p><strong>Mobile:</strong> <span id="previewMobile">-</span></p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p><strong>Email:</strong> <span id="previewEmail">-</span></p>
+                                            <p><strong>District:</strong> <span id="previewDistrict">-</span></p>
+                                            <p><strong>Block:</strong> <span id="previewBlock">-</span></p>
+                                            <p><strong>State:</strong> <span id="previewState">-</span></p>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-3">
+                                        <div class="col-md-12">
+                                            <p><strong>Documents:</strong></p>
+                                            <div id="previewDocs">
+                                                <span class="badge bg-secondary">Photo: Not uploaded</span>
+                                                <span class="badge bg-secondary ms-2">PDF: Not uploaded</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="text-end mt-4">
+                                    <button type="button" class="btn btn-secondary btn-prev me-2">Previous</button>
+                                    <button type="submit" class="btn btn-submit">आवेदन जमा करें</button>
+                                </div>
+                            </div>
+                        </form>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        var currentStep = 1;
+        var totalSteps = 4;
+        var biharDivisions = {};
+        var biharBlocks = {};
+
+        fetch('/location/bihar_divisions.json')
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                biharDivisions = data;
+                return fetch('/location/bihar_blocks.json');
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                biharBlocks = data;
+                populateStates();
+            })
+            .catch(function(error) { console.error('Error loading location data:', error); });
+
+        function populateStates() {
+            var states = [
+                "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+                "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand",
+                "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur",
+                "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab",
+                "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+                "Uttar Pradesh", "Uttarakhand", "West Bengal",
+                "Delhi", "Chandigarh", "Puducherry", "Jammu and Kashmir", "Ladakh"
+            ];
+            var stateSelect = document.getElementById('state');
+            states.forEach(function(state) {
+                var option = document.createElement('option');
+                option.value = state;
+                option.textContent = state;
+                stateSelect.appendChild(option);
+            });
+        }
+
+        document.getElementById('state').addEventListener('change', function() {
+            var divisionSelect = document.getElementById('division');
+            var districtSelect = document.getElementById('district');
+            var blockSelect = document.getElementById('block');
+            
+            divisionSelect.innerHTML = '<option value="">Select Division</option>';
+            districtSelect.innerHTML = '<option value="">Select District</option>';
+            blockSelect.innerHTML = '<option value="">Select Block</option>';
+            districtSelect.disabled = true;
+            blockSelect.disabled = true;
+
+            if (this.value === 'Bihar' && biharDivisions) {
+                divisionSelect.disabled = false;
+                for (var division in biharDivisions) {
+                    var option = document.createElement('option');
+                    option.value = division;
+                    option.textContent = division;
+                    divisionSelect.appendChild(option);
+                }
+            } else {
+                divisionSelect.disabled = true;
+                districtSelect.disabled = false;
+            }
+        });
+
+        document.getElementById('division').addEventListener('change', function() {
+            var districtSelect = document.getElementById('district');
+            var blockSelect = document.getElementById('block');
+            
+            districtSelect.innerHTML = '<option value="">Select District</option>';
+            blockSelect.innerHTML = '<option value="">Select Block</option>';
+            blockSelect.disabled = true;
+
+            if (this.value && biharDivisions[this.value]) {
+                districtSelect.disabled = false;
+                biharDivisions[this.value].forEach(function(district) {
+                    var option = document.createElement('option');
+                    option.value = district;
+                    option.textContent = district;
+                    districtSelect.appendChild(option);
+                });
+            } else {
+                districtSelect.disabled = true;
+            }
+        });
+
+        document.getElementById('district').addEventListener('change', function() {
+            var blockSelect = document.getElementById('block');
+            
+            blockSelect.innerHTML = '<option value="">Select Block</option>';
+
+            if (this.value && biharBlocks[this.value]) {
+                blockSelect.disabled = false;
+                biharBlocks[this.value].forEach(function(block) {
+                    var option = document.createElement('option');
+                    option.value = block;
+                    option.textContent = block;
+                    blockSelect.appendChild(option);
+                });
+            } else {
+                blockSelect.disabled = true;
+            }
+        });
+
+        document.querySelectorAll('input[type="file"]').forEach(function(input) {
+            input.addEventListener('change', function() {
+                var maxSize = parseInt(this.dataset.maxSize);
+                if (this.files[0] && this.files[0].size > maxSize) {
+                    alert('File size must be less than 1MB');
+                    this.value = '';
+                }
+            });
+        });
+
+        document.querySelectorAll('.btn-next').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (validateStep(currentStep)) {
+                    if (currentStep < totalSteps) {
+                        currentStep++;
+                        showStep(currentStep);
+                        updatePreview();
+                    }
+                }
+            });
+        });
+
+        document.querySelectorAll('.btn-prev').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (currentStep > 1) {
+                    currentStep--;
+                    showStep(currentStep);
+                }
+            });
+        });
+
+        function showStep(step) {
+            document.querySelectorAll('.form-step').forEach(function(el) {
+                el.classList.remove('active');
+            });
+            document.querySelectorAll('.step').forEach(function(el) {
+                el.classList.remove('active');
+                if (parseInt(el.dataset.step) < step) {
+                    el.classList.add('completed');
+                } else {
+                    el.classList.remove('completed');
+                }
+            });
+            document.querySelector('.form-step[data-step="' + step + '"]').classList.add('active');
+            document.querySelector('.step[data-step="' + step + '"]').classList.add('active');
+        }
+
+        function validateStep(step) {
+            var isValid = true;
+            var currentFormStep = document.querySelector('.form-step[data-step="' + step + '"]');
+            var requiredFields = currentFormStep.querySelectorAll('[required]');
+
+            requiredFields.forEach(function(field) {
+                if (!field.value.trim()) {
+                    field.classList.add('error');
+                    field.nextElementSibling.style.display = 'block';
+                    isValid = false;
+                } else {
+                    field.classList.remove('error');
+                    field.nextElementSibling.style.display = 'none';
+                }
+            });
+
+            return isValid;
+        }
+
+        function updatePreview() {
+            document.getElementById('previewFullName').textContent = document.getElementById('fullName').value || '-';
+            document.getElementById('previewFatherName').textContent = document.getElementById('fatherName').value || '-';
+            document.getElementById('previewDob').textContent = document.getElementById('dob').value || '-';
+            document.getElementById('previewGender').textContent = document.getElementById('gender').value || '-';
+            document.getElementById('previewMobile').textContent = document.getElementById('mobile').value || '-';
+            document.getElementById('previewEmail').textContent = document.getElementById('email').value || '-';
+            document.getElementById('previewDistrict').textContent = document.getElementById('district').value || '-';
+            document.getElementById('previewBlock').textContent = document.getElementById('block').value || '-';
+            document.getElementById('previewState').textContent = document.getElementById('state').value || '-';
+        }
+
+        function previewFile(input, previewId) {
+            var preview = document.getElementById(previewId);
+            if (input.files && input.files[0]) {
+                // client-side size validation using data-max-size (in bytes)
+                var maxSize = parseInt(input.dataset.maxSize || '0', 10);
+                if (maxSize > 0 && input.files[0].size > maxSize) {
+                    alert('File too large. Images and PDFs must be under 100KB.');
+                    input.value = '';
+                    return;
+                }
+                if (input.accept.includes('image')) {
+                    var reader = new FileReader();
+                    reader.onload = function(e) {
+                        preview.innerHTML = '<img src="' + e.target.result + '" class="preview-image" alt="Preview">';
+                        document.querySelector('#previewDocs .badge:first-child').classList.remove('bg-secondary');
+                        document.querySelector('#previewDocs .badge:first-child').classList.add('bg-success');
+                        document.querySelector('#previewDocs .badge:first-child').textContent = 'Photo: Uploaded';
+                    };
+                    reader.readAsDataURL(input.files[0]);
+                } else {
+                    preview.innerHTML = '<i class="bi bi-file-pdf-fill fs-1 text-success"></i><p class="mt-2 text-success">' + input.files[0].name + '</p>';
+                    document.querySelector('#previewDocs .badge:last-child').classList.remove('bg-secondary');
+                    document.querySelector('#previewDocs .badge:last-child').classList.add('bg-success');
+                    document.querySelector('#previewDocs .badge:last-child').textContent = 'PDF: Uploaded';
+                }
+            }
+        }
+
+        document.querySelectorAll('input, select, textarea').forEach(function(field) {
+            field.addEventListener('change', updatePreview);
+        });
+    </script>
+</body>
+</html>

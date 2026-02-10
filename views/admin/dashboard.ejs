@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="RMAS Admin Dashboard">
+    <title><%= title %> | RMAS Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #1a5490;
+            --primary-dark: #0d3a6e;
+            --secondary-color: #d92523;
+            --gold-color: #c9a227;
+            --sidebar-width: 260px;
+            --header-height: 70px;
+            --transition-speed: 0.3s;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background-color: #f5f7fa; min-height: 100vh; }
+        .sidebar { position: fixed; top: 0; left: 0; width: var(--sidebar-width); height: 100vh; background: linear-gradient(180deg, var(--primary-color) 0%, var(--primary-dark) 100%); z-index: 1000; overflow-y: auto; }
+        .sidebar-brand { padding: 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-brand h4 { color: #fff; font-weight: 700; margin-bottom: 5px; }
+        .sidebar-brand span { color: var(--gold-color); font-size: 12px; text-transform: uppercase; letter-spacing: 2px; }
+        .sidebar-nav { padding: 20px 0; }
+        .nav-section { padding: 0 15px; margin-bottom: 20px; }
+        .nav-section-title { color: rgba(255,255,255,0.5); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; padding: 10px 15px; margin-bottom: 5px; }
+        .nav-item { margin-bottom: 5px; }
+        .nav-link { display: flex; align-items: center; padding: 12px 20px; color: rgba(255,255,255,0.8); text-decoration: none; border-radius: 10px; margin: 0 10px; transition: all var(--transition-speed) ease; }
+        .nav-link:hover { background: rgba(255,255,255,0.1); color: #fff !important; transform: translateX(5px); }
+        .nav-link.active { background: var(--gold-color); color: var(--primary-dark) !important; font-weight: 600; box-shadow: 0 4px 15px rgba(201,162,39,0.4); }
+        .nav-link i { width: 24px; font-size: 18px; margin-right: 12px; text-align: center; }
+        .nav-link .badge { margin-left: auto; font-size: 11px; padding: 4px 8px; border-radius: 20px; }
+        .main-content { margin-left: var(--sidebar-width); min-height: 100vh; padding-top: var(--header-height); }
+        .admin-header { position: fixed; top: 0; left: var(--sidebar-width); right: 0; height: var(--header-height); background: #fff; box-shadow: 0 2px 15px rgba(0,0,0,0.05); z-index: 999; display: flex; align-items: center; padding: 0 30px; justify-content: space-between; }
+        .search-box { position: relative; width: 350px; }
+        .search-box input { width: 100%; padding: 12px 20px 12px 45px; border: 2px solid #e9ecef; border-radius: 30px; font-size: 14px; transition: all var(--transition-speed) ease; }
+        .search-box input:focus { border-color: var(--primary-color); box-shadow: 0 0 0 4px rgba(26,84,144,0.1); outline: none; }
+        .search-box i { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: #adb5bd; }
+        .header-actions { display: flex; align-items: center; gap: 20px; }
+        .header-btn { width: 42px; height: 42px; border-radius: 50%; border: none; background: #f5f7fa; color: #495057; font-size: 18px; cursor: pointer; position: relative; transition: all var(--transition-speed) ease; display: flex; align-items: center; justify-content: center; }
+        .header-btn:hover { background: var(--primary-color); color: #fff; transform: translateY(-2px); }
+        .notification-badge { position: absolute; top: -2px; right: -2px; width: 18px; height: 18px; background: var(--secondary-color); color: #fff; font-size: 10px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .live-clock { font-size: 14px; color: #495057; font-weight: 500; padding: 8px 15px; background: #f5f7fa; border-radius: 10px; }
+        .user-profile { display: flex; align-items: center; gap: 12px; padding: 8px 15px; background: #f5f7fa; border-radius: 30px; cursor: pointer; transition: all var(--transition-speed) ease; }
+        .user-profile:hover { background: #e9ecef; }
+        .user-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+        .user-info { line-height: 1.3; }
+        .user-name { font-weight: 600; font-size: 14px; color: #212529; }
+        .user-role { font-size: 11px; color: #6c757d; }
+        .dropdown-menu { border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.15); border-radius: 15px; padding: 10px; margin-top: 10px; }
+        .dropdown-item { padding: 10px 15px; border-radius: 10px; margin-bottom: 5px; }
+        .dropdown-item:hover { background: #f5f7fa; }
+        .dropdown-item i { width: 20px; color: var(--primary-color); }
+        .dashboard-content { padding: 30px; }
+        .page-title { font-size: 28px; font-weight: 700; color: #212529; margin-bottom: 10px; }
+        .breadcrumb { margin-bottom: 0; font-size: 14px; }
+        .stat-card { background: #fff; border-radius: 20px; padding: 25px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); position: relative; overflow: hidden; transition: all var(--transition-speed) ease; }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 15px 40px rgba(0,0,0,0.1); }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 5px; height: 100%; }
+        .stat-card.primary::before { background: linear-gradient(180deg, var(--primary-color), var(--primary-dark)); }
+        .stat-card.success::before { background: linear-gradient(180deg, #28a745, #20c997); }
+        .stat-card.warning::before { background: linear-gradient(180deg, #ffc107, #fd7e14); }
+        .stat-card.info::before { background: linear-gradient(180deg, #17a2b8, #6610f2); }
+        .stat-icon { width: 60px; height: 60px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 15px; }
+        .stat-card.primary .stat-icon { background: rgba(26,84,144,0.1); color: var(--primary-color); }
+        .stat-card.success .stat-icon { background: rgba(40,167,69,0.1); color: #28a745; }
+        .stat-card.warning .stat-icon { background: rgba(255,193,7,0.1); color: #ffc107; }
+        .stat-card.info .stat-icon { background: rgba(23,162,184,0.1); color: #17a2b8; }
+        .stat-value { font-size: 32px; font-weight: 700; color: #212529; line-height: 1; margin-bottom: 5px; }
+        .stat-label { color: #6c757d; font-size: 14px; margin-bottom: 15px; }
+        .stat-trend { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+        .stat-trend.up { color: #28a745; }
+        .stat-trend.down { color: #dc3545; }
+        .chart-card { background: #fff; border-radius: 20px; padding: 25px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .chart-title { font-size: 18px; font-weight: 600; color: #212529; }
+        .chart-actions { display: flex; gap: 10px; }
+        .chart-btn { padding: 6px 12px; border: none; background: #f5f7fa; border-radius: 8px; font-size: 12px; cursor: pointer; transition: all var(--transition-speed) ease; }
+        .chart-btn:hover, .chart-btn.active { background: var(--primary-color); color: #fff; }
+        .timeline-card { background: #fff; border-radius: 20px; padding: 25px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
+        .timeline { position: relative; padding-left: 30px; }
+        .timeline::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: #e9ecef; }
+        .timeline-item { position: relative; padding-bottom: 25px; }
+        .timeline-item:last-child { padding-bottom: 0; }
+        .timeline-icon { position: absolute; left: -30px; top: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--primary-color); border: 3px solid #fff; box-shadow: 0 0 0 3px rgba(26,84,144,0.2); }
+        .timeline-item.success .timeline-icon { background: #28a745; box-shadow: 0 0 0 3px rgba(40,167,69,0.2); }
+        .timeline-item.warning .timeline-icon { background: #ffc107; box-shadow: 0 0 0 3px rgba(255,193,7,0.2); }
+        .timeline-item.danger .timeline-icon { background: #dc3545; box-shadow: 0 0 0 3px rgba(220,53,69,0.2); }
+        .timeline-item.info .timeline-icon { background: #17a2b8; box-shadow: 0 0 0 3px rgba(23,162,184,0.2); }
+        .timeline-content { background: #f8f9fa; padding: 15px; border-radius: 12px; }
+        .timeline-title { font-weight: 600; font-size: 14px; color: #212529; margin-bottom: 5px; }
+        .timeline-text { font-size: 13px; color: #6c757d; margin-bottom: 8px; }
+        .timeline-time { font-size: 12px; color: #adb5bd; }
+        .quick-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .quick-action-btn { display: flex; align-items: center; gap: 12px; padding: 15px; background: #f8f9fa; border: none; border-radius: 15px; cursor: pointer; transition: all var(--transition-speed) ease; text-decoration: none; color: #212529; }
+        .quick-action-btn:hover { background: var(--primary-color); color: #fff; transform: translateY(-3px); }
+        .quick-action-btn i { font-size: 24px; }
+        .quick-action-btn span { font-weight: 500; font-size: 14px; }
+        [data-bs-theme="dark"] body { background-color: #1a1d21; color: #e9ecef; }
+        [data-bs-theme="dark"] .sidebar { background: linear-gradient(180deg, #1a1d21 0%, #0d1117 100%); }
+        [data-bs-theme="dark"] .admin-header, [data-bs-theme="dark"] .stat-card, [data-bs-theme="dark"] .chart-card, [data-bs-theme="dark"] .timeline-card { background: #212529; box-shadow: 0 5px 20px rgba(0,0,0,0.2); }
+        [data-bs-theme="dark"] .search-box input { background: #343a40; border-color: #495057; color: #e9ecef; }
+        [data-bs-theme="dark"] .header-btn { background: #343a40; color: #e9ecef; }
+        [data-bs-theme="dark"] .user-profile { background: #343a40; }
+        [data-bs-theme="dark"] .stat-value, [data-bs-theme="dark"] .chart-title, [data-bs-theme="dark"] .timeline-title { color: #e9ecef; }
+        [data-bs-theme="dark"] .timeline-content { background: #343a40; }
+        [data-bs-theme="dark"] .quick-action-btn { background: #343a40; color: #e9ecef; }
+        @media (max-width: 1200px) {
+            .sidebar { transform: translateX(-100%); transition: transform 0.3s ease; }
+            .sidebar.open { transform: translateX(0); }
+            .main-content, .admin-header { margin-left: 0; left: 0; }
+            .mobile-toggle { display: block !important; }
+        }
+        @media (max-width: 768px) {
+            .search-box { display: none; }
+            .live-clock { display: none; }
+            .dashboard-content { padding: 15px; }
+            .quick-actions { grid-template-columns: 1fr; }
+        }
+        .mobile-toggle { 
+            display: block !important; 
+            font-size: 24px; 
+            cursor: pointer; 
+            padding: 10px; 
+            background: none; 
+            border: none; 
+            color: var(--primary-color);
+            z-index: 1001;
+        }
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+        .sidebar-overlay.active { display: block; }
+        .sidebar-close-btn {
+            display: none;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 1001;
+        }
+        @media (max-width: 1200px) {
+            .sidebar-close-btn { display: flex; align-items: center; justify-content: center; }
+        }
+        .role-hidden { display: none !important; }
+    </style>
+    <div class="sidebar-overlay" onclick="closeSidebar()"></div>
+</head>
+<body>
+    <aside class="sidebar">
+        <button class="sidebar-close-btn" onclick="closeSidebar()"><i class="bi bi-x-lg"></i></button>
+        <div class="sidebar-brand">
+            <h4><i class="bi bi-shield-check"></i> RMAS</h4>
+            <span>Admin Portal</span>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <div class="nav-section-title">Main Menu</div>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link active" href="/admin/dashboard"><i class="bi bi-grid-1x2"></i>Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/admin/applications"><i class="bi bi-person-plus"></i>Membership Applications<% if (stats.pending > 0) { %><span class="badge bg-warning text-dark ms-auto"><%= stats.pending %></span><% } %></a></li>
+                    <li class="nav-item role-hidden" id="nav-user-management"><a class="nav-link" href="/admin/users"><i class="bi bi-people"></i>User Management</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/admin/reports"><i class="bi bi-bar-chart"></i>Reports & Analytics</a></li>
+                    <li class="nav-item role-hidden" id="nav-media-management"><a class="nav-link" href="/admin/media"><i class="bi bi-images"></i>Media Management</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/admin/audit-logs"><i class="bi bi-list-check"></i>Audit Logs</a></li>
+                </ul>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">Settings</div>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link" href="#" id="theme-toggle"><i class="bi bi-moon-stars"></i><span id="theme-text">Dark Mode</span></a></li>
+                    <li class="nav-item"><a class="nav-link" href="/logout"><i class="bi bi-box-arrow-right"></i>Logout</a></li>
+                </ul>
+            </div>
+        </nav>
+    </aside>
+    <main class="main-content">
+        <header class="admin-header">
+            <button class="mobile-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+            <div class="search-box"><i class="bi bi-search"></i><input type="text" placeholder="Search members, applications, reports..."></div>
+            <div class="header-actions">
+                <button class="header-btn" id="theme-toggle-btn"><i class="bi bi-moon-stars"></i></button>
+                <button class="header-btn"><i class="bi bi-bell"></i><span class="notification-badge">3</span></button>
+                <div class="live-clock"><i class="bi bi-clock me-2"></i><span id="clock-time">00:00:00</span></div>
+                <div class="dropdown">
+                    <div class="user-profile" data-bs-toggle="dropdown">
+                        <div class="user-avatar"><%= user.name.charAt(0) %></div>
+                        <div class="user-info">
+                            <div class="user-name"><%= user.name %></div>
+                            <div class="user-role"><%= user.role %> - <%= user.level %></div>
+                        </div>
+                        <i class="bi bi-chevron-down ms-2"></i>
+                    </div>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#"><i class="bi bi-person"></i> My Profile</a></li>
+                        <li><a class="dropdown-item" href="#"><i class="bi bi-gear"></i> Settings</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="/logout"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+        <div class="dashboard-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="page-title">Dashboard</h1>
+                    <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/admin/dashboard" style="color: var(--primary-color);">Home</a></li><li class="breadcrumb-item active">Dashboard</li></ol></nav>
+                </div>
+                <div><button class="btn btn-primary" style="background: var(--primary-color); border: none;"><i class="bi bi-download me-2"></i>Export Report</button></div>
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card primary">
+                        <div class="stat-icon"><i class="bi bi-people"></i></div>
+                        <div class="stat-value" id="total-members"><%= stats.members.toLocaleString() %></div>
+                        <div class="stat-label">Total Members</div>
+                        <div class="stat-trend up"><i class="bi bi-arrow-up"></i><span>12% from last month</span></div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card warning">
+                        <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+                        <div class="stat-value" id="pending-apps"><%= stats.pending.toLocaleString() %></div>
+                        <div class="stat-label">Pending Applications</div>
+                        <div class="stat-trend"><i class="bi bi-arrow-right"></i><span>Awaiting review</span></div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card success">
+                        <div class="stat-icon"><i class="bi bi-check-circle"></i></div>
+                        <div class="stat-value" id="approved-users"><%= stats.approved.toLocaleString() %></div>
+                        <div class="stat-label">Approved Users</div>
+                        <div class="stat-trend up"><i class="bi bi-arrow-up"></i><span>8% this week</span></div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card info">
+                        <div class="stat-icon"><i class="bi bi-images"></i></div>
+                        <div class="stat-value" id="media-posts"><%= stats.media.toLocaleString() %></div>
+                        <div class="stat-label">Media Posts</div>
+                        <div class="stat-trend up"><i class="bi bi-arrow-up"></i><span>5 new today</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-lg-8">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h5 class="chart-title">Monthly Membership Growth</h5>
+                            <div class="chart-actions"><button class="chart-btn active">6 Months</button><button class="chart-btn">1 Year</button></div>
+                        </div>
+                        <div style="height: 300px; position: relative;"><canvas id="membershipChart"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="chart-card">
+                        <div class="chart-header"><h5 class="chart-title">Category Distribution</h5></div>
+                        <div style="height: 300px; position: relative;"><canvas id="categoryChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="chart-card">
+                        <div class="chart-header"><h5 class="chart-title">Quick Actions</h5></div>
+                        <div class="quick-actions">
+                            <a href="/admin/applications" class="quick-action-btn"><i class="bi bi-check-square text-success"></i><span>Review Applications</span></a>
+                            <a href="/admin/users" class="quick-action-btn"><i class="bi bi-person-plus text-primary"></i><span>Add New Member</span></a>
+                            <a href="/admin/media" class="quick-action-btn"><i class="bi bi-cloud-upload text-info"></i><span>Upload Media</span></a>
+                            <a href="/admin/reports" class="quick-action-btn"><i class="bi bi-file-earmark-text text-warning"></i><span>Generate Report</span></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="timeline-card">
+                        <div class="chart-header">
+                            <h5 class="chart-title">Recent Activity</h5>
+                            <a href="/admin/audit-logs" class="btn btn-link" style="text-decoration: none; color: var(--primary-color);">View All</a>
+                        </div>
+                        <div class="timeline" id="audit-timeline">
+                            <div class="timeline-item success">
+                                <div class="timeline-icon"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">Application Approved</div>
+                                    <div class="timeline-text">Rahul Kumar's application approved as District Coordinator</div>
+                                    <div class="timeline-time"><i class="bi bi-clock me-1"></i>2 minutes ago</div>
+                                </div>
+                            </div>
+                            <div class="timeline-item info">
+                                <div class="timeline-icon"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">New Application</div>
+                                    <div class="timeline-text">Priya Sharma submitted membership application</div>
+                                    <div class="timeline-time"><i class="bi bi-clock me-1"></i>15 minutes ago</div>
+                                </div>
+                            </div>
+                            <div class="timeline-item warning">
+                                <div class="timeline-icon"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">User Updated</div>
+                                    <div class="timeline-text">Amit Verma's role changed to Block Coordinator</div>
+                                    <div class="timeline-time"><i class="bi bi-clock me-1"></i>1 hour ago</div>
+                                </div>
+                            </div>
+                            <div class="timeline-item danger">
+                                <div class="timeline-icon"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">Application Rejected</div>
+                                    <div class="timeline-text">Suresh Yadav's application rejected - Incomplete documents</div>
+                                    <div class="timeline-time"><i class="bi bi-clock me-1"></i>3 hours ago</div>
+                                </div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-icon"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">Media Uploaded</div>
+                                    <div class="timeline-text">15 new photos uploaded to Bihar Event Gallery</div>
+                                    <div class="timeline-time"><i class="bi bi-clock me-1"></i>5 hours ago</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+            document.getElementById('clock-time').textContent = timeString;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+        const themeToggleBtn = document.getElementById('theme-toggle-btn');
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeText = document.getElementById('theme-text');
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-bs-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-bs-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            themeText.textContent = newTheme === 'dark' ? 'Light Mode' : 'Dark Mode';
+            updateCharts();
+        }
+        themeToggleBtn.addEventListener('click', toggleTheme);
+        themeToggle.addEventListener('click', toggleTheme);
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-bs-theme', savedTheme);
+        themeText.textContent = savedTheme === 'dark' ? 'Light Mode' : 'Dark Mode';
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const sidebar = document.querySelector('.sidebar');
+        const overlay = document.querySelector('.sidebar-overlay');
+        
+        console.log('Sidebar toggle button:', sidebarToggle);
+        console.log('Sidebar element:', sidebar);
+        
+        function closeSidebar() {
+            console.log('Closing sidebar');
+            sidebar.classList.remove('open');
+            if (overlay) overlay.classList.remove('active');
+        }
+        
+        function toggleSidebar() {
+            console.log('Toggling sidebar');
+            sidebar.classList.toggle('open');
+            if (overlay) overlay.classList.toggle('active');
+        }
+        
+        if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            console.log('Sidebar toggle event listener added');
+        } else {
+            console.error('Sidebar toggle button not found!');
+        }
+        
+        document.addEventListener('click', (e) => {
+            if (window.innerWidth < 1200 && !sidebar.contains(e.target) && !sidebarToggle.contains(e.target)) {
+                closeSidebar();
+            }
+        });
+        function checkUserRole() {
+            const userLevel = '<%= user.level %>';
+            const userRole = '<%= user.role %>';
+            if (userLevel !== 'super' && userLevel !== 'state') {
+                document.getElementById('nav-user-management').classList.add('role-hidden');
+            }
+            if (userRole !== 'media_prabhari' && userRole !== 'superadmin' && userLevel !== 'state') {
+                document.getElementById('nav-media-management').classList.add('role-hidden');
+            }
+        }
+        checkUserRole();
+        let membershipChart, categoryChart;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const monthLabels = <%- JSON.stringify(monthLabels) %>;
+            const monthData = <%- JSON.stringify(monthData) %>;
+            const catLabels = <%- JSON.stringify(catLabels) %>;
+            const catData = <%- JSON.stringify(catData) %>;
+            
+            initCharts(monthLabels, monthData, catLabels, catData);
+        });
+        
+        function initCharts(monthLabels, monthData, catLabels, catData) {
+            const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            const textColor = isDark ? '#e9ecef' : '#495057';
+            const gridColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)';
+            const membershipCtx = document.getElementById('membershipChart');
+            if (membershipCtx) {
+                membershipChart = new Chart(membershipCtx.getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: monthLabels,
+                        datasets: [{
+                            label: 'New Members',
+                            data: monthData,
+                            borderColor: '#1a5490',
+                            backgroundColor: 'rgba(26,84,144,0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#1a5490',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 5
+                        }, {
+                            label: 'Approved',
+                            data: monthData.map(v => Math.floor(v * 0.85)),
+                            borderColor: '#28a745',
+                            backgroundColor: 'rgba(40,167,69,0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#28a745',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top', labels: { color: textColor, usePointStyle: true, padding: 20 } }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor } },
+                            y: { grid: { color: gridColor }, ticks: { color: textColor }, beginAtZero: true }
+                        }
+                    }
+                });
+            }
+            const categoryCtx = document.getElementById('categoryChart');
+            if (categoryCtx) {
+                categoryChart = new Chart(categoryCtx.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: catLabels,
+                        datasets: [{ data: catData, backgroundColor: ['#1a5490', '#d92523', '#c9a227', '#28a745', '#17a2b8'], borderWidth: 0, hoverOffset: 10 }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { color: textColor, usePointStyle: true, padding: 15 } }
+                        },
+                        cutout: '60%'
+                    }
+                });
+            }
+        }
+        function updateCharts() {
+            const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            const textColor = isDark ? '#e9ecef' : '#495057';
+            const gridColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)';
+            if (membershipChart) {
+                membershipChart.options.plugins.legend.labels.color = textColor;
+                membershipChart.options.scales.x.grid.color = gridColor;
+                membershipChart.options.scales.x.ticks.color = textColor;
+                membershipChart.options.scales.y.grid.color = gridColor;
+                membershipChart.options.scales.y.ticks.color = textColor;
+                membershipChart.update();
+            }
+            if (categoryChart) {
+                categoryChart.options.plugins.legend.labels.color = textColor;
+                categoryChart.update();
+            }
+        }
+        const currentPath = window.location.pathname;
+        document.querySelectorAll('.nav-link').forEach(link => {
+            if (link.getAttribute('href') === currentPath) {
+                link.classList.add('active');
+            } else {
+                link.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>

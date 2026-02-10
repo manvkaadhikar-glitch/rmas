@@ -1,0 +1,826 @@
+<div class="container-fluid py-4">
+    <!-- Hidden data for JavaScript -->
+    <input type="hidden" id="allRolesData" value="<%= encodeURIComponent(JSON.stringify(allRoles || [])) %>">
+    <input type="hidden" id="locationData" value="<%= encodeURIComponent(JSON.stringify(locationData || {})) %>">
+    <input type="hidden" id="userLevelData" value="<%= user.level %>">
+
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">📋 Membership Applications</h2>
+                    <p class="text-muted mb-0">
+                        Manage and approve membership applications<br>
+                        <span class="badge bg-info"><%= user.level.charAt(0).toUpperCase() + user.level.slice(1) %> Level</span>
+                        <span class="badge bg-secondary"><%= user.role %></span>
+                    </p>
+                </div>
+                <div class="btn-group">
+                    <a href="/admin/applications" class="btn btn-primary active">
+                        <i class="bi bi-hourglass-split"></i> Pending
+                    </a>
+                    <a href="/admin/applications/all?status=all" class="btn btn-outline-primary">
+                        <i class="bi bi-list"></i> All
+                    </a>
+                    <a href="/admin/applications/all?status=approved" class="btn btn-outline-success">
+                        <i class="bi bi-check-circle"></i> Approved
+                    </a>
+                    <a href="/admin/applications/all?status=rejected" class="btn btn-outline-danger">
+                        <i class="bi bi-x-circle"></i> Rejected
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Applications Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Pending</h5>
+                    <h2><%= counts.pending %></h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Approved</h5>
+                    <h2><%= counts.approved %></h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Rejected</h5>
+                    <h2><%= counts.rejected %></h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <h5 class="card-title">Total</h5>
+                    <h2><%= counts.total %></h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Applications Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-people"></i> Applications List
+                    </h5>
+                    <div>
+                        <input type="text" class="form-control form-control-sm" 
+                               id="searchApplications" placeholder="Search applications..." 
+                               style="width: 250px; display: inline-block;">
+                    </div>
+                </div>
+                <div class="card-body">
+                    <% if (applications.length === 0) { %>
+                        <div class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-muted"></i>
+                            <p class="mt-3 text-muted">No pending applications found</p>
+                            <p class="small text-muted">
+                                <% if (user.level === 'block') { %>
+                                    No applications from <strong><%= user.block %></strong> block
+                                <% } else if (user.level === 'district') { %>
+                                    No applications from <strong><%= user.district %></strong> district
+                                <% } else if (user.level === 'division') { %>
+                                    No applications from <strong><%= user.division %></strong> division
+                                <% } else { %>
+                                    No applications in the system
+                                <% } %>
+                            </p>
+                        </div>
+                    <% } else { %>
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="applicationsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Photo</th>
+                                        <th>Name</th>
+                                        <th>Contact</th>
+                                        <th>Location</th>
+                                        <th>Aadhaar</th>
+                                        <th>Applied On</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% applications.forEach(function(app) { %>
+                                        <tr>
+                                            <td>
+                                                <% if (app.photo_url) { %>
+                                                    <img src="<%= app.photo_url %>" 
+                                                         alt="Photo" 
+                                                         class="rounded"
+                                                         style="width: 50px; height: 50px; object-fit: cover;"
+                                                         data-bs-toggle="modal" 
+                                                         data-bs-target="#photoModal<%= app.id %>">
+                                                <% } else { %>
+                                                    <div class="bg-secondary text-white rounded d-flex align-items-center justify-content-center" 
+                                                         style="width: 50px; height: 50px;">
+                                                        <i class="bi bi-person"></i>
+                                                    </div>
+                                                <% } %>
+                                            </td>
+                                            <td>
+                                                <strong><%= app.full_name %></strong><br>
+                                                <small class="text-muted">
+                                                    <%= app.father_husband_name ? 'S/o: ' + app.father_husband_name : '' %>
+                                                </small>
+                                            </td>
+                                            <td>
+                                                <%= app.mobile %><br>
+                                                <small class="text-muted"><%= app.email %></small>
+                                            </td>
+                                            <td>
+                                                <% if (app.block) { %><span class="badge bg-info"><%= app.block %></span><br><% } %>
+                                                <% if (app.district) { %><span class="badge bg-secondary"><%= app.district %></span><% } %>
+                                                <% if (app.parmandal) { %><br><small class="text-muted"><%= app.parmandal %></small><% } %>
+                                            </td>
+                                            <td>
+                                                <% if (app.aadhaar) { %>
+                                                    <a href="#" data-bs-toggle="modal" data-bs-target="#aadhaarModal<%= app.id %>">
+                                                        <%= app.aadhaar.substring(0, 4) %>XXXX<%= app.aadhaar.substring(app.aadhaar.length - 4) %>
+                                                    </a>
+                                                <% } else { %>
+                                                    <span class="text-muted">Not provided</span>
+                                                <% } %>
+                                            </td>
+                                            <td>
+                                                <%= new Date(app.created_at).toLocaleDateString('en-IN') %><br>
+                                                <small class="text-muted"><%= new Date(app.created_at).toLocaleTimeString('en-IN') %></small>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-<%= app.status === 'pending' ? 'warning' : (app.status === 'approved' ? 'success' : 'danger') %>">
+                                                    <%= app.status.charAt(0).toUpperCase() + app.status.slice(1) %>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <% if (app.status === 'pending') { %>
+                                                    <button type="button" 
+                                                            class="btn btn-success btn-sm me-1"
+                                                            data-bs-toggle="modal" 
+                                                            data-bs-target="#approveModal<%= app.id %>">
+                                                        <i class="bi bi-check-lg"></i> Accept
+                                                    </button>
+                                                    <button type="button" 
+                                                            class="btn btn-danger btn-sm"
+                                                            data-bs-toggle="modal" 
+                                                            data-bs-target="#rejectModal<%= app.id %>">
+                                                        <i class="bi bi-x-lg"></i> Reject
+                                                    </button>
+                                                <% } else { %>
+                                                    <button class="btn btn-outline-secondary btn-sm" 
+                                                            onclick="viewApplication('<%= app.id %>')">
+                                                        <i class="bi bi-eye"></i> View
+                                                    </button>
+                                                <% } %>
+                                            </td>
+                                        </tr>
+                                    <% }); %>
+                                </tbody>
+                            </table>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Photo Modal for each application -->
+<% applications.forEach(function(app) { %>
+    <% if (app.photo_url) { %>
+        <div class="modal fade" id="photoModal<%= app.id %>" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Photo - <%= app.full_name %></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body text-center">
+                        <img src="<%= app.photo_url %>" alt="Photo" class="img-fluid rounded" style="max-height: 400px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    <% } %>
+<% }); %>
+
+<!-- Aadhaar Modal for each application -->
+<% applications.forEach(function(app) { %>
+    <% if (app.docs_url) { %>
+        <div class="modal fade" id="aadhaarModal<%= app.id %>" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Documents - <%= app.full_name %></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body text-center">
+                        <iframe src="<%= app.docs_url %>" style="width: 100%; height: 500px;" frameborder="0"></iframe>
+                        <a href="<%= app.docs_url %>" target="_blank" class="btn btn-primary mt-2">
+                            <i class="bi bi-download"></i> Download Document
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <% } %>
+<% }); %>
+
+<!-- Approve Modal for each application - With Hierarchical Role Assignment -->
+<% applications.forEach(function(app) { %>
+    <% if (app.status === 'pending') { %>
+        <div class="modal fade" id="approveModal<%= app.id %>" tabindex="-1">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-check-circle"></i> Accept Application & Assign Role
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- Applicant Summary -->
+                        <div class="row mb-4 bg-light rounded p-3">
+                            <div class="col-md-2 text-center">
+                                <% if (app.photo_url) { %>
+                                    <img src="<%= app.photo_url %>" alt="Photo" class="rounded mb-2" style="width: 80px; height: 80px; object-fit: cover;">
+                                <% } else { %>
+                                    <div class="bg-secondary text-white rounded d-flex align-items-center justify-content-center mx-auto mb-2" style="width: 80px; height: 80px;">
+                                        <i class="bi bi-person fs-2"></i>
+                                    </div>
+                                <% } %>
+                            </div>
+                            <div class="col-md-10">
+                                <h5><%= app.full_name %></h5>
+                                <p class="text-muted mb-1">
+                                    <i class="bi bi-phone"></i> <%= app.mobile %> | <i class="bi bi-envelope"></i> <%= app.email %>
+                                </p>
+                                <p class="mb-0">
+                                    <span class="badge bg-primary">State: <%= app.state || 'Bihar' %></span>
+                                    <% if (app.parmandal) { %><span class="badge bg-info">Division: <%= app.parmandal %></span><% } %>
+                                    <% if (app.district) { %><span class="badge bg-secondary">District: <%= app.district %></span><% } %>
+                                    <% if (app.block) { %><span class="badge bg-dark">Block: <%= app.block %></span><% } %>
+                                    <% if (app.aadhaar) { %><span class="badge bg-warning text-dark">Aadhaar: <%= app.aadhaar.substring(0, 4) %>XXXX<%= app.aadhaar.substring(app.aadhaar.length - 4) %></span><% } %>
+                                </p>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Approval Form -->
+                        <form id="approveForm<%= app.id %>" onsubmit="submitApproval(event, '<%= app.id %>')">
+                            <input type="hidden" name="applicationId" value="<%= app.id %>">
+                            <input type="hidden" name="applicant_state" value="<%= app.state || 'Bihar' %>">
+                            <input type="hidden" name="applicant_division" value="<%= app.parmandal || '' %>">
+                            <input type="hidden" name="applicant_district" value="<%= app.district || '' %>">
+                            <input type="hidden" name="applicant_block" value="<%= app.block || '' %>">
+                            
+                            <h6 class="mb-3 text-primary"><i class="bi bi-person-badge"></i> Role Assignment</h6>
+                            
+                            <div class="row">
+                                <!-- Select Team -->
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label fw-bold">Select Team <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="team" id="teamSelect<%= app.id %>" required onchange="updateRoles('<%= app.id %>')">
+                                        <option value="">-- Select Team --</option>
+                                        <% teams.forEach(function(team) { %>
+                                            <option value="<%= team.code %>"><%= team.name %> (<%= team.name_hi %>)</option>
+                                        <% }); %>
+                                    </select>
+                                </div>
+
+                                <!-- Target Assignment Level (Auto-restricted based on admin level) -->
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label fw-bold">Target Level <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="level" id="targetLevel<%= app.id %>" required onchange="onTargetLevelChange('<%= app.id %>')">
+                                        <option value="">-- Select Level --</option>
+                                        <% assignableLevels.forEach(function(lvl) { %>
+                                            <option value="<%= lvl.code %>"><%= lvl.name %> (<%= lvl.name_hi || lvl.name %>)</option>
+                                        <% }); %>
+                                    </select>
+                                    <div class="form-text text-info small">
+                                        <i class="bi bi-info-circle"></i> Your max: <strong><%= user.level %></strong>
+                                    </div>
+                                </div>
+
+                                <!-- Select Designation -->
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label fw-bold">Select Designation <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="role" id="roleSelect<%= app.id %>" required disabled>
+                                        <option value="">-- Select Team & Level First --</option>
+                                    </select>
+                                    <input type="hidden" name="role_code" id="roleCode<%= app.id %>">
+                                </div>
+
+                                <!-- Current Location (Read-only) -->
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label fw-bold">Applicant Location</label>
+                                    <div class="form-control-plaintext">
+                                        <%= app.parmandal || '-' %> / <%= app.district || '-' %> / <%= app.block || '-' %>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Hierarchical Location Assignment -->
+                            <h6 class="mb-3 mt-4 text-primary"><i class="bi bi-geo-alt"></i> Assign Administrative Area</h6>
+                            
+                            <div class="row">
+                                <!-- State Dropdown (Always visible for state/division assignments) -->
+                                <div class="col-md-3 mb-3" id="stateContainer<%= app.id %>">
+                                    <label class="form-label fw-bold">State <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="state" id="stateSelect<%= app.id %>" onchange="onStateChange('<%= app.id %>')">
+                                        <option value="Bihar" selected>Bihar</option>
+                                    </select>
+                                </div>
+
+                                <!-- Division Dropdown -->
+                                <div class="col-md-3 mb-3" id="divisionContainer<%= app.id %>">
+                                    <label class="form-label fw-bold">Division <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="division" id="divisionSelect<%= app.id %>" onchange="onDivisionChange('<%= app.id %>')">
+                                        <option value="">-- Select Division --</option>
+                                        <% 
+                                        const divisions = Object.keys(locationData || {});
+                                        divisions.forEach(function(div) { %>
+                                            <option value="<%= div %>" <%= (app.parmandal === div) ? 'selected' : '' %>><%= div %></option>
+                                        <% }); %>
+                                    </select>
+                                </div>
+
+                                <!-- District Dropdown -->
+                                <div class="col-md-3 mb-3" id="districtContainer<%= app.id %>">
+                                    <label class="form-label fw-bold">District <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="district" id="districtSelect<%= app.id %>" onchange="onDistrictChange('<%= app.id %>')">
+                                        <option value="">-- Select District --</option>
+                                        <% if (app.parmandal && locationData && locationData[app.parmandal]) { %>
+                                            <% Object.keys(locationData[app.parmandal]).forEach(function(dist) { %>
+                                                <option value="<%= dist %>" <%= (app.district === dist) ? 'selected' : '' %>><%= dist %></option>
+                                            <% }); %>
+                                        <% } %>
+                                    </select>
+                                </div>
+
+                                <!-- Block Dropdown -->
+                                <div class="col-md-3 mb-3" id="blockContainer<%= app.id %>">
+                                    <label class="form-label fw-bold">Block <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="block" id="blockSelect<%= app.id %>">
+                                        <option value="">-- Select Block --</option>
+                                        <% if (app.parmandal && app.district && locationData && locationData[app.parmandal] && locationData[app.parmandal][app.district]) { %>
+                                            <% locationData[app.parmandal][app.district].forEach(function(blk) { %>
+                                                <option value="<%= blk %>" <%= (app.block === blk) ? 'selected' : '' %>><%= blk %></option>
+                                            <% }); %>
+                                        <% } %>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Role Limit Warning -->
+                            <div class="alert alert-info d-none" id="roleLimitAlert<%= app.id %>">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                <span id="roleLimitMessage<%= app.id %>"></span>
+                            </div>
+
+                            <!-- Submit Buttons -->
+                            <div class="d-flex justify-content-end gap-2 mt-4">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    <i class="bi bi-x-lg"></i> Cancel
+                                </button>
+                                <button type="submit" class="btn btn-success" id="approveBtn<%= app.id %>">
+                                    <i class="bi bi-check-lg"></i> Confirm Approval
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <% } %>
+<% }); %>
+
+<!-- Reject Modal for each application -->
+<% applications.forEach(function(app) { %>
+    <% if (app.status === 'pending') { %>
+        <div class="modal fade" id="rejectModal<%= app.id %>" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-x-circle"></i> Reject Application
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Are you sure you want to reject the application from <strong><%= app.full_name %></strong>?</p>
+                        <form id="rejectForm<%= app.id %>" onsubmit="submitRejection(event, '<%= app.id %>')">
+                            <input type="hidden" name="applicationId" value="<%= app.id %>">
+                            <div class="mb-3">
+                                <label class="form-label">Reason for Rejection <span class="text-danger">*</span></label>
+                                <textarea class="form-control" name="reason" rows="3" required 
+                                          placeholder="Please provide a reason for rejection..."></textarea>
+                            </div>
+                            <div class="d-flex justify-content-end gap-2">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    <i class="bi bi-x-lg"></i> Cancel
+                                </button>
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="bi bi-x-lg"></i> Confirm Rejection
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <% } %>
+<% }); %>
+
+<script>
+// Parse data from hidden inputs
+const allRolesData = JSON.parse(decodeURIComponent(document.getElementById('allRolesData').value));
+const locationData = JSON.parse(decodeURIComponent(document.getElementById('locationData').value));
+const userLevelData = document.getElementById('userLevelData').value;
+
+// Search functionality
+document.getElementById('searchApplications').addEventListener('keyup', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const table = document.getElementById('applicationsTable');
+    if (!table) return;
+    
+    const rows = table.getElementsByTagName('tr');
+    
+    for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(searchTerm) ? '' : 'none';
+    }
+});
+
+// Update roles dropdown based on team and level selection
+function updateRoles(applicationId) {
+    const teamSelect = document.getElementById('teamSelect' + applicationId);
+    const levelSelect = document.getElementById('targetLevel' + applicationId);
+    const roleSelect = document.getElementById('roleSelect' + applicationId);
+    const roleCodeInput = document.getElementById('roleCode' + applicationId);
+    
+    if (!teamSelect || !levelSelect || !roleSelect) return;
+    
+    const selectedTeam = teamSelect.value;
+    const selectedLevel = levelSelect.value;
+    
+    if (!selectedTeam || !selectedLevel) {
+        roleSelect.innerHTML = '<option value="">-- Select Team & Level First --</option>';
+        roleSelect.disabled = true;
+        return;
+    }
+    
+    // Filter roles by team
+    const filteredRoles = allRolesData.filter(function(role) {
+        return role.team === selectedTeam;
+    });
+    
+    // Format role name with level prefix
+    const levelNames = {
+        'state': 'Rajya',
+        'division': 'Mandaliya',
+        'district': 'Jila',
+        'block': 'Block',
+        'panchayat': 'Panchayat',
+        'ward': 'Ward'
+    };
+    
+    roleSelect.innerHTML = '<option value="">-- Select Designation --</option>';
+    
+    filteredRoles.forEach(function(role) {
+        const formattedName = (levelNames[selectedLevel] || selectedLevel) + ' ' + role.name;
+        const option = document.createElement('option');
+        option.value = role.name;
+        option.dataset.roleCode = role.code;
+        option.textContent = formattedName + ' (' + (role.name_hi || role.name) + ')';
+        roleSelect.appendChild(option);
+    });
+    
+    roleSelect.disabled = false;
+    
+    roleSelect.onchange = function() {
+        const selectedOption = this.options[this.selectedIndex];
+        const roleCode = selectedOption.dataset.roleCode;
+        roleCodeInput.value = roleCode;
+        
+        if (roleCode) {
+            checkRoleLimit(applicationId, selectedTeam, roleCode, selectedLevel);
+        }
+    };
+}
+
+// Handle Target Assignment Level Change
+function onTargetLevelChange(applicationId) {
+    const targetLevel = document.getElementById('targetLevel' + applicationId).value;
+    const divisionContainer = document.getElementById('divisionContainer' + applicationId);
+    const districtContainer = document.getElementById('districtContainer' + applicationId);
+    const blockContainer = document.getElementById('blockContainer' + applicationId);
+    
+    // Show/hide dropdowns based on target level
+    // Block level: Show all
+    // District level: Hide Block
+    // Division level: Hide District & Block
+    // State level: Hide Division, District & Block
+    
+    if (targetLevel === 'block') {
+        // Show all location dropdowns
+        if (divisionContainer) divisionContainer.style.display = 'block';
+        if (districtContainer) districtContainer.style.display = 'block';
+        if (blockContainer) blockContainer.style.display = 'block';
+    } else if (targetLevel === 'district') {
+        // Hide Block
+        if (blockContainer) blockContainer.style.display = 'none';
+        // Pre-fill or keep block empty
+        const blockSelect = document.getElementById('blockSelect' + applicationId);
+        if (blockSelect) blockSelect.value = '';
+    } else if (targetLevel === 'division') {
+        // Hide District & Block
+        if (districtContainer) districtContainer.style.display = 'none';
+        if (blockContainer) blockContainer.style.display = 'none';
+        // Pre-fill empty
+        const districtSelect = document.getElementById('districtSelect' + applicationId);
+        const blockSelect = document.getElementById('blockSelect' + applicationId);
+        if (districtSelect) districtSelect.value = '';
+        if (blockSelect) blockSelect.value = '';
+    } else if (targetLevel === 'state') {
+        // Hide Division, District & Block
+        if (divisionContainer) divisionContainer.style.display = 'none';
+        if (districtContainer) districtContainer.style.display = 'none';
+        if (blockContainer) blockContainer.style.display = 'none';
+        // Pre-fill empty
+        const divisionSelect = document.getElementById('divisionSelect' + applicationId);
+        const districtSelect = document.getElementById('districtSelect' + applicationId);
+        const blockSelect = document.getElementById('blockSelect' + applicationId);
+        if (divisionSelect) divisionSelect.value = '';
+        if (districtSelect) districtSelect.value = '';
+        if (blockSelect) blockSelect.value = '';
+    }
+    
+    // Update roles after level change
+    updateRoles(applicationId);
+}
+
+// Handle State Change
+function onStateChange(applicationId) {
+    // State is always Bihar, so we just trigger division update
+    onDivisionChange(applicationId);
+}
+
+// Handle Division Change - Cascade to Districts and Blocks
+function onDivisionChange(applicationId) {
+    const divisionSelect = document.getElementById('divisionSelect' + applicationId);
+    const districtSelect = document.getElementById('districtSelect' + applicationId);
+    const blockSelect = document.getElementById('blockSelect' + applicationId);
+    
+    const selectedDivision = divisionSelect.value;
+    
+    // Update districts dropdown
+    districtSelect.innerHTML = '<option value="">-- Select District --</option>';
+    blockSelect.innerHTML = '<option value="">-- Select Block --</option>';
+    
+    if (selectedDivision && locationData[selectedDivision]) {
+        const districts = Object.keys(locationData[selectedDivision]);
+        districts.forEach(function(district) {
+            const option = document.createElement('option');
+            option.value = district;
+            option.textContent = district;
+            districtSelect.appendChild(option);
+        });
+    }
+    
+    // Reset dependent dropdowns
+    districtSelect.value = '';
+    blockSelect.value = '';
+}
+
+// Handle District Change - Cascade to Blocks
+function onDistrictChange(applicationId) {
+    const divisionSelect = document.getElementById('divisionSelect' + applicationId);
+    const districtSelect = document.getElementById('districtSelect' + applicationId);
+    const blockSelect = document.getElementById('blockSelect' + applicationId);
+    
+    const selectedDivision = divisionSelect.value;
+    const selectedDistrict = districtSelect.value;
+    
+    // Update blocks dropdown
+    blockSelect.innerHTML = '<option value="">-- Select Block --</option>';
+    
+    if (selectedDivision && selectedDistrict && locationData[selectedDivision] && locationData[selectedDivision][selectedDistrict]) {
+        const blocks = locationData[selectedDivision][selectedDistrict];
+        blocks.forEach(function(block) {
+            const option = document.createElement('option');
+            option.value = block;
+            option.textContent = block;
+            blockSelect.appendChild(option);
+        });
+    }
+    
+    // Reset block dropdown
+    blockSelect.value = '';
+}
+
+// Check role limit before approval
+async function checkRoleLimit(applicationId, team, role, level) {
+    try {
+        const response = await fetch('/admin/applications/role-limits/' + team + '/' + role + '/' + level, { credentials: 'same-origin' });
+        if (response.status === 403) {
+            alert('You do not have permission to check role limits. Please login with appropriate permissions.');
+            return;
+        }
+        const data = await response.json();
+        
+        const alertDiv = document.getElementById('roleLimitAlert' + applicationId);
+        const alertMessage = document.getElementById('roleLimitMessage' + applicationId);
+        const approveBtn = document.getElementById('approveBtn' + applicationId);
+        
+        if (data.success) {
+            if (data.allowed) {
+                alertDiv.className = 'alert alert-info';
+                alertMessage.innerHTML = '<strong>Available:</strong> ' + data.message + ' (' + data.currentCount + '/' + data.maxAllowed + ' filled)';
+                if (approveBtn) approveBtn.disabled = false;
+            } else {
+                alertDiv.className = 'alert alert-warning';
+                alertMessage.innerHTML = '<strong>Warning:</strong> ' + data.message + '. You may still proceed with approval.';
+                if (approveBtn) approveBtn.disabled = false;
+            }
+            alertDiv.classList.remove('d-none');
+        }
+    } catch (error) {
+        console.error('Error checking role limit:', error);
+    }
+}
+
+// Submit approval form
+async function submitApproval(event, applicationId) {
+    event.preventDefault();
+    
+    const form = document.getElementById('approveForm' + applicationId);
+    const formData = new FormData(form);
+    const approveBtn = document.getElementById('approveBtn' + applicationId);
+    
+    const roleCode = document.getElementById('roleCode' + applicationId).value;
+    formData.append('role_code', roleCode);
+    
+    // Get hierarchical location data
+    const targetLevel = document.getElementById('targetLevel' + applicationId).value;
+    const state = document.getElementById('stateSelect' + applicationId).value;
+    const division = document.getElementById('divisionSelect' + applicationId).value;
+    const district = document.getElementById('districtSelect' + applicationId).value;
+    const block = document.getElementById('blockSelect' + applicationId).value;
+    
+    // Validation based on target level
+    if (targetLevel === 'state') {
+        // State level - no division/district/block needed
+    } else if (targetLevel === 'division' && !division) {
+        alert('Please select a Division for Division-level assignment');
+        return;
+    } else if (targetLevel === 'district' && (!division || !district)) {
+        alert('Please select Division and District for District-level assignment');
+        return;
+    } else if (targetLevel === 'block' && (!division || !district || !block)) {
+        alert('Please select Division, District, and Block for Block-level assignment');
+        return;
+    }
+    
+    // Build final data object
+    const approvalData = {
+        applicationId: formData.get('applicationId'),
+        team: formData.get('team'),
+        level: targetLevel,
+        role: formData.get('role'),
+        role_code: roleCode,
+        state: state,
+        division: division,
+        district: district,
+        block: block
+    };
+    
+    if (approveBtn) {
+        approveBtn.disabled = true;
+        approveBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processing...';
+    }
+    
+    try {
+        const response = await fetch('/admin/approve/' + applicationId, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(approvalData)
+        });
+        
+        if (response.status === 403) {
+            alert('Permission denied. Please login with an account that can approve applications.');
+            window.location.href = '/login';
+            return;
+        }
+        const data = await response.json();
+        
+        if (data.success) {
+            const modalElement = document.getElementById('approveModal' + applicationId);
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            if (modal) modal.hide();
+            
+            alert('✓ ' + data.message + '\n\nUser Created:\nName: ' + data.user.name + '\nEmail: ' + data.user.email + '\nRole: ' + data.user.role + ' (' + data.user.team + ')\nLevel: ' + data.user.level);
+            
+            location.reload();
+        } else {
+            alert('✗ Error: ' + data.message);
+            if (approveBtn) {
+                approveBtn.disabled = false;
+                approveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Confirm Approval';
+            }
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('✗ An error occurred while processing the approval.');
+        if (approveBtn) {
+            approveBtn.disabled = false;
+            approveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Confirm Approval';
+        }
+    }
+}
+
+// Submit rejection form
+async function submitRejection(event, applicationId) {
+    event.preventDefault();
+    
+    const form = document.getElementById('rejectForm' + applicationId);
+    const formData = new FormData(form);
+    
+    try {
+        const response = await fetch('/admin/reject/' + applicationId, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(Object.fromEntries(formData))
+        });
+        
+        if (response.status === 403) {
+            alert('Permission denied. Please login with an account that can reject applications.');
+            window.location.href = '/login';
+            return;
+        }
+        const data = await response.json();
+        
+        if (data.success) {
+            const modalElement = document.getElementById('rejectModal' + applicationId);
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            if (modal) modal.hide();
+            
+            alert('✓ Application rejected successfully!');
+            location.reload();
+        } else {
+            alert('✗ Error: ' + data.message);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('✗ An error occurred while processing the rejection.');
+    }
+}
+
+// View application details
+function viewApplication(applicationId) {
+    window.location.href = '/admin/applications/' + applicationId;
+}
+
+// Initialize modals with proper event handlers
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Initialize all modals with backdrop and keyboard
+    var modals = document.querySelectorAll('.modal');
+    modals.forEach(function(modalEl) {
+        modalEl.addEventListener('shown.bs.modal', function() {
+            // Modal is shown, any initialization can be done here
+        });
+    });
+});
+</script>
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>

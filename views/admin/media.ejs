@@ -1,0 +1,26 @@
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5>Media Management</h5>
+    <div><a href="/admin/media/upload" class="btn btn-sm btn-primary">Upload Media</a></div>
+  </div>
+
+  <div class="row g-3">
+    <% if ((media||[]).length === 0) { %>
+      <div class="col-12"><div class="alert alert-info">No media posts found.</div></div>
+    <% } else { %>
+      <% media.forEach(m => { %>
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="card">
+            <% if (m.thumbnail_url) { %>
+              <img src="<%= m.thumbnail_url %>" class="card-img-top" alt="media">
+            <% } %>
+            <div class="card-body">
+              <h6 class="card-title"><%= m.title || 'Untitled' %></h6>
+              <p class="small text-muted mb-0">Posted: <%= new Date(m.created_at).toLocaleString() %></p>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
